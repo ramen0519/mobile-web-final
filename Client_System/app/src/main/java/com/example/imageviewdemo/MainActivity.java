@@ -30,7 +30,7 @@ public class MainActivity extends AppCompatActivity {
     private static final int MY_PERMISSIONS_REQUEST_WRITE_EXTERNAL_STORAGE = 1;
     ImageView imgView;
     TextView textView;
-    String site_url = "http://10.0.2.2:8000";
+    static String site_url = "http://10.0.2.2:8000"; // 로그인 화면도 같이 씀
     JSONObject post_json;
     String imageUrl = null;
     Bitmap bmImg = null;
@@ -50,7 +50,7 @@ public class MainActivity extends AppCompatActivity {
             taskDownload.cancel(true);
         }
         taskDownload = new CloadImage();
-        taskDownload.execute(site_url + "/api_root/Post/");
+        taskDownload.execute(site_url + "/api_root/Post/mine/"); // 내 글 목록 (새 API)
         Toast.makeText(getApplicationContext(), "Download", Toast.LENGTH_LONG).show();
     }
 
@@ -65,7 +65,7 @@ public class MainActivity extends AppCompatActivity {
             List<Bitmap> bitmapList = new ArrayList<>();
             try {
                 String apiUrl = urls[0];
-                String token = "bf46b8f9337d1d27b4ef2511514c798be1a954b8";
+                String token = getSharedPreferences("login", MODE_PRIVATE).getString("token", ""); // 로그인 때 받은 토큰
                 URL urlAPI = new URL(apiUrl);
                 HttpURLConnection conn = (HttpURLConnection) urlAPI.openConnection();
                 conn.setRequestProperty("Authorization", "Token " + token);

@@ -6,9 +6,10 @@ from datetime import datetime
 
 class ChangeDetection:
     result_prev = []
-    HOST = 'http://127.0.0.1:8000'
-    username = 'admin'
-    password = 'password'
+    HOST = os.environ.get('BLOG_HOST', 'http://127.0.0.1:8000') # 서버 주소 (환경변수)
+    username = os.environ.get('BLOG_USERNAME', 'admin') # 계정 (환경변수)
+    password = os.environ.get('BLOG_PASSWORD', '')
+    student_id = '3910' # 학번 뒤 4자리
     token = ''
     title = ''
     text = ''
@@ -55,12 +56,12 @@ class ChangeDetection:
         cv2.imwrite(full_path, dst)
 
         # 인증이 필요한 요청에 아래의 headers를 붙임
-        headers = {'Authorization' : 'JWT ' + self.token, 'Accept' : 'application/json'}
+        headers = {'Authorization' : 'Token ' + self.token, 'Accept' : 'application/json'}
 
         # Post Create
         data = {
             'title' : self.title,
-            'text' : self.text,
+            'text' : self.text + self.student_id,
             'created_date' : now,
             'published_date' : now
         }
