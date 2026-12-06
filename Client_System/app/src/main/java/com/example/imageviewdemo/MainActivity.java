@@ -1,5 +1,6 @@
 package com.example.imageviewdemo;
 
+import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.os.AsyncTask;
@@ -21,6 +22,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
@@ -36,6 +38,7 @@ public class MainActivity extends AppCompatActivity {
     Bitmap bmImg = null;
     CloadImage taskDownload;
     //PutPost taskUpload;
+    PostRecipe taskRecipe;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -54,12 +57,18 @@ public class MainActivity extends AppCompatActivity {
         Toast.makeText(getApplicationContext(), "Download", Toast.LENGTH_LONG).show();
     }
 
-    public void onClickUpload(View v) {
-        //...여기에 코드 추가...
-        Toast.makeText(getApplicationContext(), "Upload", Toast.LENGTH_LONG).show();
+    public void onClickRecipe(View v) {
+        if (taskRecipe != null && taskRecipe.getStatus() == AsyncTask.Status.RUNNING) {
+            return;
+        }
+        textView.setText("레시피 만드는 중...");
+        taskRecipe = new PostRecipe();
+        taskRecipe.execute(site_url + "/api_root/recipe/");
     }
 
     private class CloadImage extends AsyncTask<String, Integer, List<Bitmap>> {
+        List<String> captionList = new ArrayList<>(); // 사진 밑 글자
+
         @Override
         protected List<Bitmap> doInBackground(String... urls) {
             List<Bitmap> bitmapList = new ArrayList<>();
@@ -98,6 +107,7 @@ public class MainActivity extends AppCompatActivity {
                             Bitmap imageBitmap = BitmapFactory.decodeStream(imgStream);
                             bitmapList.add(imageBitmap); // 이미지 리스트에 추가
                             imgStream.close();
+                            captionList.add(post_json.getString("title") + " (" + post_json.getString("text") + ")");
                         }
                     }
                 }
@@ -114,9 +124,68 @@ public class MainActivity extends AppCompatActivity {
             } else {
                 textView.setText("이미지 로드 성공!");
                 RecyclerView recyclerView = findViewById(R.id.recyclerView);
-                ImageAdapter adapter = new ImageAdapter(images);
+                ImageAdapter adapter = new ImageAdapter(images, captionList);
                 recyclerView.setLayoutManager(new LinearLayoutManager(MainActivity.this));
                 recyclerView.setAdapter(adapter);
+            }
+        }
+    }
+
+    // 응답 내용을 문자열로 읽음
+    String readAll(InputStream is) throws IOException {
+        BufferedReader reader = new BufferedReader(new InputStreamReader(is));
+        StringBuilder result = new StringBuilder();
+        String line;
+        while ((line = reader.readLine()) != null) {
+            result.append(line);
+        }
+        is.close();
+        return result.toString();
+    }
+
+    // 오늘 사진으로 레시피를 받음 (/api_root/recipe/)
+    private class PostRecipe extends AsyncTask<String, Void, String> {
+        String error = null;
+
+        @Override
+        protected String doInBackground(String... urls) {
+            try {
+                String token = getSharedPreferences("login", MODE_PRIVATE).getString("token", "");
+                URL urlAPI = new URL(urls[0]);
+                HttpURLConnection conn = (HttpURLConnection) urlAPI.openConnection();
+                conn.setRequestProperty("Authorization", "Token " + token);
+                conn.setRequestMethod("POST");
+                conn.setConnectTimeout(3000);
+                conn.setReadTimeout(60000); // GPT가 생각하는 시간
+                conn.setDoOutput(true);
+                OutputStream os = conn.getOutputStream(); // 보낼 내용 없음
+                os.close();
+
+                int responseCode = conn.getResponseCode();
+                if (responseCode == HttpURLConnection.HTTP_OK) {
+                    return readAll(conn.getInputStream());
+                } else if (conn.getErrorStream() != null) {
+                    // 서버가 알려준 오류 (오늘 사진 없음 등)
+                    error = new JSONObject(readAll(conn.getErrorStream())).getString("error");
+                }
+            } catch (IOException | JSONException e) {
+                e.printStackTrace();
+            }
+            return null;
+        }
+
+        @Override
+        protected void onPostExecute(String result) {
+            if (result != null) {
+                textView.setText("레시피 추천 완료!");
+                onClickDownload(null); // 바뀐 재료 이름으로 목록을 다시 불러옴
+                Intent intent = new Intent(MainActivity.this, RecipeActivity.class);
+                intent.putExtra("result", result);
+                startActivity(intent);
+            } else if (error != null) {
+                textView.setText(error);
+            } else {
+                textView.setText("서버에 연결할 수 없습니다.");
             }
         }
     }

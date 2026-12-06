@@ -52,6 +52,10 @@ public class LoginActivity extends AppCompatActivity {
         taskLogin.execute(username, password);
     }
 
+    public void onClickSignup(View v) {
+        startActivity(new Intent(LoginActivity.this, SignupActivity.class));
+    }
+
     // 아이디, 비밀번호를 보내고 토큰을 받음 (/api-token-auth/)
     private class GetToken extends AsyncTask<String, Void, String> {
         int responseCode = 0;

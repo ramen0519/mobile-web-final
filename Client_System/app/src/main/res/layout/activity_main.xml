@@ -23,8 +23,8 @@
             android:id="@+id/btn_save"
             android:layout_width="215dp"
             android:layout_height="50dp"
-            android:onClick="onClickUpload"
-            android:text="새로운 이미지 게시" />
+            android:onClick="onClickRecipe"
+            android:text="레시피 추천" />
     </LinearLayout>
 
     <TextView

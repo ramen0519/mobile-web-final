@@ -5,6 +5,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
+import android.widget.TextView;
 
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -12,9 +13,11 @@ import java.util.List;
 
 public class ImageAdapter extends RecyclerView.Adapter<ImageAdapter.ImageViewHolder> {
     private List<Bitmap> imageList;
+    private List<String> captionList; // 사진 밑 글자
 
-    public ImageAdapter(List<Bitmap> imageList) {// 생성자에서 이미지 목록 입력
+    public ImageAdapter(List<Bitmap> imageList, List<String> captionList) {// 생성자에서 이미지 목록 입력
         this.imageList = imageList;
+        this.captionList = captionList;
     }
 
     @Override
@@ -29,6 +32,7 @@ public class ImageAdapter extends RecyclerView.Adapter<ImageAdapter.ImageViewHol
         // 해당 위치의 이미지를 뷰에 설정
         Bitmap bitmap = imageList.get(position);
         holder.imageView.setImageBitmap(bitmap);
+        holder.textView.setText(captionList.get(position));
     }
 
     @Override
@@ -38,10 +42,12 @@ public class ImageAdapter extends RecyclerView.Adapter<ImageAdapter.ImageViewHol
 
     public static class ImageViewHolder extends RecyclerView.ViewHolder {
         ImageView imageView;
+        TextView textView;
 
         public ImageViewHolder(View itemView) {
             super(itemView);
             imageView = itemView.findViewById(R.id.imageViewItem); // item_image.xml에 있는 ImageView
+            textView = itemView.findViewById(R.id.textViewItem);
         }
     }
 }
