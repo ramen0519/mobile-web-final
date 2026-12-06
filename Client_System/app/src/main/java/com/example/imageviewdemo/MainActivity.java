@@ -182,7 +182,6 @@ public class MainActivity extends AppCompatActivity {
         protected void onPostExecute(String result) {
             if (result != null) {
                 textView.setText("레시피 추천 완료!");
-                onClickDownload(null); // 바뀐 재료 이름으로 목록을 다시 불러옴
                 Intent intent = new Intent(MainActivity.this, RecipeActivity.class);
                 intent.putExtra("result", result);
                 startActivity(intent);

@@ -20,6 +20,7 @@ class ChangeDetection:
     stable_sec = 2.0 # 같은 자리에 이 시간 동안 보이면 재료로 확정
     miss_sec = 1.0 # 이 시간 안에 다시 보이면 계속 있던 것으로 봄
     forget_sec = 3.0 # 확정된 재료가 이 시간 동안 안 보이면 치운 것으로 봄
+    same_hist = 0.85 # 색 분포가 이만큼 닮으면 이미 보낸 재료로 봄
     skip_names = ['person', 'chair', 'couch', 'bed', 'dining table', 'toilet',
                   'tv', 'microwave', 'oven', 'sink', 'refrigerator'] # 재료가 아닌 큰 물건
 
@@ -29,6 +30,7 @@ class ChangeDetection:
         self.background = [] # 원래 있던 박스
         self.candidates = [] # 확정 전 박스
         self.items = [] # 확정된 재료
+        self.sent_hists = [] # 보낸 재료의 색 분포
 
         res = requests.post(self.HOST + '/api-token-auth/', {
             'username': self.username,
@@ -80,6 +82,11 @@ class ChangeDetection:
             self.items.append({'box': cand['last_box'], 'confirm': now, 'last': now})
             if part: # 재료의 일부는 보내지 않고 기억만 함
                 continue
+            hist = self.color_hist(image_raw, cand['last_box'])
+            if self.is_sent(hist): # 치웠다가 다시 놓은 재료
+                print('이미 보낸 재료 :', names[cand['cls']])
+                continue
+            self.sent_hists.append(hist)
             self.title = names[cand['cls']]
             self.text = names[cand['cls']] + ", "
             print('새 재료 확정 :', self.title)
@@ -116,6 +123,21 @@ class ChangeDetection:
     def inside(self, a, b):
         area_a = (a[2] - a[0]) * (a[3] - a[1])
         return self.overlap(a, b) / area_a
+
+    # 박스 안의 색 분포 (밝기는 빼고 색상, 채도만)
+    def color_hist(self, image, box):
+        x1, y1, x2, y2 = box
+        hsv = cv2.cvtColor(image[max(0, int(y1)):int(y2), max(0, int(x1)):int(x2)], cv2.COLOR_BGR2HSV)
+        hist = cv2.calcHist([hsv], [0, 1], None, [30, 32], [0, 180, 0, 256])
+        cv2.normalize(hist, hist)
+        return hist
+
+    # 보낸 재료 중에 색 분포가 닮은 것이 있으면 True
+    def is_sent(self, hist):
+        for sent in self.sent_hists:
+            if cv2.compareHist(sent, hist, cv2.HISTCMP_CORREL) > self.same_hist:
+                return True
+        return False
 
     def send(self, save_dir, image, box):
         now = datetime.now()
