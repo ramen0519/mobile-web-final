@@ -53,6 +53,8 @@ VOC/
 *.mlmodel
 *.mlpackage
 *.torchscript
+# YOLOE 글자 모델 (added)
+mobileclip2_b.ts
 *.tflite
 *.h5
 *_saved_model/

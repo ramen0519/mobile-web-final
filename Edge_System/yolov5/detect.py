@@ -170,8 +170,18 @@ def run(
 
     # Load model
     device = select_device(device)
-    model = DetectMultiBackend(weights, device=device, dnn=dnn, data=data, fp16=half)
-    stride, names, pt = model.stride, model.names, model.pt
+    use_yoloe = "yoloe" in str(weights)  # YOLOE로 대체 (added)
+    if use_yoloe:
+        from ultralytics import YOLOE
+
+        model = YOLOE(str(weights[0] if isinstance(weights, list) else weights))
+        with open(ROOT / "food_names.txt", encoding="utf-8") as f:
+            names = [line.strip() for line in f if line.strip()]  # 찾을 재료 이름
+        model.set_classes(names)
+        stride, pt = 32, True
+    else:
+        model = DetectMultiBackend(weights, device=device, dnn=dnn, data=data, fp16=half)
+        stride, names, pt = model.stride, model.names, model.pt
     imgsz = check_img_size(imgsz, s=stride)  # check image size
 
     # Dataloader
@@ -201,33 +211,43 @@ def run(
 
     cd = ChangeDetection(names) #added by kiokahn, 20220608
     # Run inference
-    model.warmup(imgsz=(1 if pt or model.triton else bs, 3, *imgsz))  # warmup
+    if not use_yoloe:
+        model.warmup(imgsz=(1 if pt or model.triton else bs, 3, *imgsz))  # warmup
     seen, windows, dt = 0, [], (Profile(device=device), Profile(device=device), Profile(device=device))
     for path, im, im0s, vid_cap, s in dataset:
-        with dt[0]:
-            im = torch.from_numpy(im).to(model.device)
-            im = im.half() if model.fp16 else im.float()  # uint8 to fp16/32
-            im /= 255  # 0 - 255 to 0.0 - 1.0
+        if use_yoloe:  # YOLOE는 원본 이미지를 넣고 원본 좌표로 박스를 받음 (added)
             if len(im.shape) == 3:
-                im = im[None]  # expand for batch dim
-            if model.xml and im.shape[0] > 1:
-                ims = torch.chunk(im, im.shape[0], 0)
+                im = im[None]
+            with dt[1]:
+                pred = []
+                for img in im0s if webcam else [im0s]:
+                    r = model.predict(img, imgsz=max(imgsz), conf=conf_thres, verbose=False)[0].boxes
+                    pred.append(torch.cat((r.xyxy, r.conf[:, None], r.cls[:, None]), 1))
+        else:
+            with dt[0]:
+                im = torch.from_numpy(im).to(model.device)
+                im = im.half() if model.fp16 else im.float()  # uint8 to fp16/32
+                im /= 255  # 0 - 255 to 0.0 - 1.0
+                if len(im.shape) == 3:
+                    im = im[None]  # expand for batch dim
+                if model.xml and im.shape[0] > 1:
+                    ims = torch.chunk(im, im.shape[0], 0)
 
-        # Inference
-        with dt[1]:
-            if model.xml and im.shape[0] > 1:
-                pred = None
-                for image in ims:
-                    if pred is None:
-                        pred = model(image, augment=augment).unsqueeze(0)
-                    else:
-                        pred = torch.cat((pred, model(image, augment=augment).unsqueeze(0)), dim=0)
-                pred = [pred, None]
-            else:
-                pred = model(im, augment=augment)
-        # NMS
-        with dt[2]:
-            pred = non_max_suppression(pred, conf_thres, iou_thres, classes, agnostic_nms, max_det=max_det)
+            # Inference
+            with dt[1]:
+                if model.xml and im.shape[0] > 1:
+                    pred = None
+                    for image in ims:
+                        if pred is None:
+                            pred = model(image, augment=augment).unsqueeze(0)
+                        else:
+                            pred = torch.cat((pred, model(image, augment=augment).unsqueeze(0)), dim=0)
+                    pred = [pred, None]
+                else:
+                    pred = model(im, augment=augment)
+            # NMS
+            with dt[2]:
+                pred = non_max_suppression(pred, conf_thres, iou_thres, classes, agnostic_nms, max_det=max_det)
 
         # Process predictions
         for i, det in enumerate(pred):  # per image
@@ -244,11 +264,13 @@ def run(
             s += "{:g}x{:g} ".format(*im.shape[2:])  # print string
             gn = torch.tensor(im0.shape)[[1, 0, 1, 0]]  # normalization gain whwh
             imc = im0.copy() if save_crop else im0  # for save_crop
+            im_raw = im0.copy()  # F1: 박스 그리기 전 원본
             annotator = Annotator(im0, line_width=line_thickness, example=str(names))
             detected = [0 for i in range(len(names))] #added by kiokahn, 20220608
             if len(det):
                 # Rescale boxes from img_size to im0 size
-                det[:, :4] = scale_boxes(im.shape[2:], det[:, :4], im0.shape).round()
+                if not use_yoloe:  # YOLOE 박스는 이미 원본 좌표 (added)
+                    det[:, :4] = scale_boxes(im.shape[2:], det[:, :4], im0.shape).round()
 
                 # Print results
                 for c in det[:, 5].unique():
@@ -286,7 +308,7 @@ def run(
 
             # Stream results
             im0 = annotator.result()
-            cd.add(names,detected,save_dir,im0) #added by kiokahn, 20220608
+            cd.add(names,detected,save_dir,im0,det,im_raw) #added by kiokahn, 20220608 (F1: det, im_raw 추가)
             if view_img:
                 if platform.system() == "Linux" and p not in windows:
                     windows.append(p)

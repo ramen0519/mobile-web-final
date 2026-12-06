@@ -1,0 +1,56 @@
+tomato
+potato
+onion
+green onion
+garlic
+cabbage
+lettuce
+cucumber
+carrot
+broccoli
+corn
+mushroom
+pepper
+eggplant
+zucchini
+pumpkin
+radish
+spinach
+apple
+banana
+orange
+lemon
+grape
+strawberry
+watermelon
+egg
+tofu
+sausage
+ham
+bacon
+chicken
+pork
+beef
+fish
+shrimp
+cheese
+butter
+milk
+yogurt
+kimchi
+rice
+noodles
+bread
+jar
+can
+food package
+bottle
+carton
+plastic bag
+box
+grapes
+berries
+nuts
+beans
+leafy greens
+person
