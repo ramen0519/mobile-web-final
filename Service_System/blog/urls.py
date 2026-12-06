@@ -13,5 +13,6 @@ urlpatterns = [
     path('js_test/', views.js_test, name='js_test'),
     path('api_root/signup/', views.signup, name='signup'),
     path('api_root/recipe/', views.recipe, name='recipe'),
+    path('api_root/chat/', views.chat, name='chat'),
     path('api_root/', include(router.urls)),
 ]

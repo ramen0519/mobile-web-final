@@ -4,7 +4,12 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 import base64
 import json
+from django.conf import settings
 from openai import OpenAI, OpenAIError
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.vectorstores import InMemoryVectorStore
+from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from .models import Post, Profile
 from .forms import PostForm
 from rest_framework import viewsets
@@ -167,3 +172,36 @@ def recipe(request):
         post.title = name
         post.save()
     return Response({'recipes': result['recipes']})
+
+CHAT_PROMPT = ChatPromptTemplate.from_template("""아래 문서 내용만 보고 질문에 답한다.
+문서에 없는 내용이면 "문서에서 찾지 못했습니다"라고 답한다.
+휴대폰 화면에 보이므로 짧게, 마크다운 기호(**, #) 없이 쓴다.
+
+문서: {context}
+질문: {question}""")
+
+database = None # rag_build.py로 만든 임베딩 (처음 질문할 때 불러옴)
+
+# 식생활 질문 (/api_root/chat/)
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def chat(request):
+    global database
+    question = request.data.get('question', '').strip()
+    if not question:
+        return Response({'error': '질문을 입력하세요.'}, status=400)
+
+    try:
+        if database is None:
+            embedding = OpenAIEmbeddings(model='text-embedding-3-large')
+            database = InMemoryVectorStore.load(str(settings.BASE_DIR / 'rag_index.json'), embedding)
+        docs = database.similarity_search(question, k=4)
+        context = '\n\n'.join(doc.page_content for doc in docs)
+
+        llm = ChatOpenAI(model='gpt-6.2-sol', reasoning={'effort': 'low'}, timeout=55, max_retries=0)
+        chain = CHAT_PROMPT | llm | StrOutputParser()
+        answer = chain.invoke({'context': context, 'question': question})
+    except OpenAIError as e:
+        print(e)
+        return Response({'error': 'GPT를 부르지 못했습니다.'}, status=502)
+    return Response({'answer': answer})

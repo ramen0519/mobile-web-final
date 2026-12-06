@@ -66,6 +66,10 @@ public class MainActivity extends AppCompatActivity {
         taskRecipe.execute(site_url + "/api_root/recipe/");
     }
 
+    public void onClickChat(View v) {
+        startActivity(new Intent(MainActivity.this, ChatActivity.class));
+    }
+
     private class CloadImage extends AsyncTask<String, Integer, List<Bitmap>> {
         List<String> captionList = new ArrayList<>(); // 사진 밑 글자
 

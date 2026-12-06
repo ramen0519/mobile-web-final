@@ -27,6 +27,13 @@
             android:text="레시피 추천" />
     </LinearLayout>
 
+    <Button
+        android:id="@+id/btn_chat"
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
+        android:onClick="onClickChat"
+        android:text="물어보기" />
+
     <TextView
         android:id="@+id/textView"
         android:layout_width="match_parent"
