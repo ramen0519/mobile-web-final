@@ -1,0 +1,3 @@
+서비스 URL : https://ramen0519.pythonanywhere.com
+소스코드 : https://github.com/ramen0519/mobile-web-final
+조회용 계정 (앱 로그인) : test3910 / rlaskadus123
