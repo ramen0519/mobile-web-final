@@ -102,6 +102,7 @@ public class LoginActivity extends AppCompatActivity {
                 // 토큰을 저장하고 목록 화면으로
                 SharedPreferences pref = getSharedPreferences("login", MODE_PRIVATE);
                 pref.edit().putString("token", token).apply();
+                pref.edit().putString("username", editUsername.getText().toString().trim()).apply(); // 메인 화면에 보여 줄 아이디
                 startActivity(new Intent(LoginActivity.this, MainActivity.class));
                 finish();
             } else if (responseCode == HttpURLConnection.HTTP_BAD_REQUEST) {

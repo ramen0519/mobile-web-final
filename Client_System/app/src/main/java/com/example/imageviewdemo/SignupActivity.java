@@ -176,6 +176,7 @@ public class SignupActivity extends AppCompatActivity {
             if (token != null) {
                 // 토큰을 저장하고 바로 목록 화면으로
                 getSharedPreferences("login", MODE_PRIVATE).edit().putString("token", token).apply();
+                getSharedPreferences("login", MODE_PRIVATE).edit().putString("username", editUsername.getText().toString().trim()).apply(); // 메인 화면에 보여 줄 아이디
                 Intent intent = new Intent(SignupActivity.this, MainActivity.class);
                 intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                 startActivity(intent);

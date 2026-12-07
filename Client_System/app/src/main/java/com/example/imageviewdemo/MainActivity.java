@@ -47,6 +47,8 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
         //imgView = (ImageView) findViewById(R.id.imgView);
         textView = (TextView)findViewById(R.id.textView);
+        TextView textUser = (TextView)findViewById(R.id.textUser);
+        textUser.setText("로그인 : " + getSharedPreferences("login", MODE_PRIVATE).getString("username", "")); // 로그인한 아이디
     }
 
     public void onClickDownload(View v) {
