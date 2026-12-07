@@ -32,7 +32,7 @@
         android:layout_width="match_parent"
         android:layout_height="50dp"
         android:onClick="onClickChat"
-        android:text="물어보기" />
+        android:text="챗봇에게 질문하기" />
 
     <TextView
         android:id="@+id/textView"

@@ -32,7 +32,8 @@ public class MainActivity extends AppCompatActivity {
     private static final int MY_PERMISSIONS_REQUEST_WRITE_EXTERNAL_STORAGE = 1;
     ImageView imgView;
     TextView textView;
-    static String site_url = "http://10.0.2.2:8000"; // 로그인 화면도 같이 씀
+    static String site_url = "https://ramen0519.pythonanywhere.com"; // 클라우드 서버, 로그인 화면도 같이 씀
+    //static String site_url = "http://10.0.2.2:8000"; // 로컬 서버
     JSONObject post_json;
     String imageUrl = null;
     Bitmap bmImg = null;
