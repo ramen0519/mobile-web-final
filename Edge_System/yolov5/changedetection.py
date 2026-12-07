@@ -89,7 +89,7 @@ class ChangeDetection:
             self.sent_hists.append(hist)
             self.title = names[cand['cls']]
             self.text = names[cand['cls']] + ", "
-            print('새 재료 확정 :', self.title)
+            print('새 재료 확정 :', self.text + self.student_id) # 터미널에도 학번 뒤 4자리
             self.send(save_dir, image_raw, cand['last_box'])
 
     # 반 넘게 겹치는 박스가 있으면 같은 자리로 봄
