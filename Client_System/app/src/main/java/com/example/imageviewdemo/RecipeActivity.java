@@ -17,6 +17,8 @@ public class RecipeActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_recipe);
         textRecipe = (TextView)findViewById(R.id.textRecipe);
+        TextView textUser = (TextView)findViewById(R.id.textUser);
+        textUser.setText("로그인 : " + getSharedPreferences("login", MODE_PRIVATE).getString("username", "")); // 로그인한 아이디
 
         // 목록 화면에서 받은 서버 응답 (JSON)
         String result = getIntent().getStringExtra("result");

@@ -38,6 +38,8 @@ public class ChatActivity extends AppCompatActivity {
         editQuestion = (EditText)findViewById(R.id.editQuestion);
         btnSend = (Button)findViewById(R.id.btn_send);
         scrollChat = (ScrollView)findViewById(R.id.scrollChat);
+        TextView textUser = (TextView)findViewById(R.id.textUser);
+        textUser.setText("로그인 : " + getSharedPreferences("login", MODE_PRIVATE).getString("username", "")); // 로그인한 아이디
     }
 
     public void onClickSend(View v) {
