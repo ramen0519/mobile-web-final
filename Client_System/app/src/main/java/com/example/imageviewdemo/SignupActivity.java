@@ -151,7 +151,7 @@ public class SignupActivity extends AppCompatActivity {
                 conn.setRequestMethod("POST");
                 conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
                 conn.setConnectTimeout(3000);
-                conn.setReadTimeout(3000);
+                conn.setReadTimeout(10000); // 클라우드 서버는 비밀번호 저장에 3초 넘게 걸림
                 conn.setDoOutput(true);
                 OutputStream os = conn.getOutputStream();
                 os.write(params[0].getBytes("UTF-8"));
