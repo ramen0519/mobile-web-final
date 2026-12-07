@@ -38,7 +38,7 @@ class ChangeDetection:
         })
         res.raise_for_status()
         self.token = res.json()['token'] #토큰 저장
-        print(self.token)
+        print('토큰 발급 완료')
 
     def add(self, names, detected_current, save_dir, image, det, image_raw):
         now = time.time()
